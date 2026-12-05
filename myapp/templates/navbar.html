@@ -9,15 +9,16 @@
       <a class="nav-link fw-semibold text-dark" href="{% url 'home' %}">Browse</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link fw-semibold text-dark" href="#">MyTrades</a>
+      <a class="nav-link fw-semibold text-dark" href="{% url 'my_trades' %}">MyTrades</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link fw-semibold text-dark" href="{% url 'profile' %}">Profile</a>
+      <a class="nav-link fw-semibold text-dark" href="{% url 'view_my_profile' %}">Profile</a>
     </li>
-    <li class="nav-item">
+    <!-- <li class="nav-item">
       <a class="nav-link fw-semibold text-dark" href="{% url 'logout' %}">Logout</a>
-    </li>
-    <li class="nav-item"><a class="btn fw-semibold text-dark " href="{% url 'add_item' %}"  style="background-color: #20c997 !important;">List Your Item</a>
+    </li> -->
+    <li class="nav-item">
+      <a class="btn fw-semibold text-dark " href="{% url 'add_item' %}"  style="background-color: #20c997 !important;">List Your Item</a>
     </li>
   </ul>
 </nav>

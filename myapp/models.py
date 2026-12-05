@@ -44,7 +44,7 @@ class Item(models.Model):
             ('SK', 'Skills & Services')
             ],
             blank=True)
-    wishlist = models.TextField()
+    wishlist = models.TextField(blank=True)
     is_product_available = models.BooleanField(default=True)
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='items')
@@ -65,7 +65,7 @@ class TradeProposal(models.Model):
     sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='sent_proposals')
     receiver = models.ForeignKey(User, on_delete=models.CASCADE, related_name='received_proposals')
     
-    target_item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name='target_proposals')
+    target_items = models.ManyToManyField(Item, related_name='target_proposals')
     
     offered_items = models.ManyToManyField(Item, related_name='offered_in_proposals')
     

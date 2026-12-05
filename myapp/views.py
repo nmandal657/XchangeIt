@@ -3,9 +3,9 @@ from django.http import HttpResponse
 
 # Create your views here.
 from .models import User, UserProfile, Item, TradeProposal
-import datetime
+import datetime, random, string
 from django.contrib import messages
-
+from django.core.mail import send_mail
 
 
 def signup(request):
@@ -17,7 +17,8 @@ def signup(request):
 
         users = User.objects.filter(email = form_email).exists()
         if users:
-            return HttpResponse('email already exist')
+            # return HttpResponse('email already exist')
+            messages.warning(request, 'email already exist')
 
         User.objects.create(
             name = form_name,
@@ -25,6 +26,8 @@ def signup(request):
             phone_number = form_phone_number,
             password = form_password
         )
+        messages.success(request, 'Account created successfully')
+        return redirect('login')
     return render(request, 'signup.html')
 
 
@@ -36,7 +39,7 @@ def login(request):
         user = User.objects.filter(email=form_email).first()
 
         if not user:
-            # messages.warning(request,'User with this email does not exist')
+            messages.warning(request,'User with this email does not exist')
             return redirect('login')
 
         if not user.password == form_password:
@@ -44,7 +47,7 @@ def login(request):
             return redirect('login')
             
         request.session['user'] = user.email
-        # messages.success(request, f'Welcome back, {user.name}!')
+        messages.success(request, f'Welcome back, {user.name}!')
         return redirect('profile')
 
     return render(request, 'login.html')
@@ -52,12 +55,12 @@ def login(request):
 
 def profile(request):
     if not request.session.get('user'):
+        messages.error(request,'Loging required!')
         return redirect('login')
-    
     
     curruser = User.objects.filter(email = request.session['user']).first()
     user_profile = UserProfile.objects.filter(user=curruser).first()
-
+    user_items = Item.objects.filter(user=curruser)
 
     if request.method == 'POST':
 
@@ -83,7 +86,7 @@ def profile(request):
 
             new_profile.save()
             curruser.save()
-            messages.success(request, 'new profile created')
+            messages.success(request, 'New profile created')
             return redirect('profile')
 
         
@@ -98,21 +101,22 @@ def profile(request):
 
         curruser.save()
         user_profile.save()
-       
-        messages.success(request, 'profile updated')
+        messages.success(request, 'Profile updated')
         return redirect('profile')
-    return render(request, 'profile.html', {'user': curruser, 'profile':user_profile})
+    return render(request, 'profile.html', {'user': curruser, 'profile':user_profile, 'items':user_items})
 
 
 def add_item(request):
 
     if 'user' not in request.session:
+        messages.error(request,'Loging required!')
         return redirect('login')
     
     if request.method == 'POST':
         curruser = User.objects.filter(email = request.session['user']).first()
 
         if not curruser:
+            messages.error(request,'Loging required!')
             return redirect('login')
 
         item_image = request.FILES.get('image')
@@ -150,54 +154,62 @@ def view_profile(request, user_id):
     return render(request, 'view_profile.html', context)
 
 
+def view_my_profile(request):
+
+    if not request.session.get('user'):
+            messages.error(request,'Loging required!')
+            return redirect('login')
+        
+    user = User.objects.filter(email = request.session['user']).first()
+    profile = UserProfile.objects.filter(user=user).first()
+    user_items = Item.objects.filter(user=user)
+    
+    context = {
+        'user': user,
+        'profile': profile,
+        'user_items': user_items,
+    }
+    return render(request, 'view_my_profile.html', context)
+
+
 def logout(request):
     request.session.flush()
     return redirect('login')
 
 
+def delete_profile(request, id):
+    user = get_object_or_404(User, id=id)
+    user.delete()
+    return redirect('login')
+
 def home(request):
     current_user_email = request.session.get('user')
     if not current_user_email:
+        messages.error(request, 'Login required!')
         return redirect('login')
 
-    current_user = User.objects.filter(email = current_user_email).first()
+    current_user = User.objects.filter(email=current_user_email).first()
     
-    items_category = request.GET.get('items_category', 'All Items')
+    items_category = request.GET.get('items_category') or 'All Items'
 
-    all_items = Item.objects.filter(is_product_available= True)
-    electronics_items = Item.objects.filter(category = 'EL')
-    home_kitchen_items = Item.objects.filter(category = 'HK')
-    fashion_clothing_items = Item.objects.filter(category = 'FA')
-    books_media_items = Item.objects.filter(category = 'BM')
-    vehicles_parts_item = Item.objects.filter(category = 'VE')
-    sports_outdoors_items = Item.objects.filter(category = 'SO')
-    tech_design_service_items = Item.objects.filter(category = 'TS')
-    lession_tutoring_items = Item.objects.filter(category = 'ED')
-    home_pet_service_items = Item.objects.filter(category = 'HS')
-    skill_service_items = Item.objects.filter(category = 'SK')
+    if items_category == 'All Items':
+        items = Item.objects.filter(is_product_available=True)
+    else:
+        items = Item.objects.filter(is_product_available=True, category=items_category)
 
     context = {
-        "current_user" : current_user,
-        "items_category": items_category,
-        "all_items" : all_items,
-        "electronics_items" : electronics_items,
-        "home_kitchen_items" : home_kitchen_items,
-        "fashion_clothing_items" : fashion_clothing_items,
-        "books_media_items" : books_media_items,
-        "vehicles_parts_item" : vehicles_parts_item,
-        "sports_outdoors_items" : sports_outdoors_items,
-        "tech_design_service_items" : tech_design_service_items,
-        "lession_tutoring_items" : lession_tutoring_items,
-        "home_pet_service_items" : home_pet_service_items,
-        "skill_service_items" : skill_service_items,
+        'current_user': current_user,
+        'items_category': items_category,
+        'items': items,
     }
-    
     return render(request, 'home.html', context)
+
 
 
 def propose_swap(request, item_id):
     user_email = request.session.get('user')
     if not user_email:
+        messages.error(request,'Loging required!')
         return redirect('login')
 
     sender = get_object_or_404(User, email=user_email)
@@ -205,6 +217,7 @@ def propose_swap(request, item_id):
     receiver = clicked_item.user
 
     if receiver == sender:
+        messages.error(request,'You can only swap items with other users')
         return redirect('home')
 
     receiver_items = Item.objects.filter(user=receiver, is_product_available=True)
@@ -221,13 +234,13 @@ def propose_swap(request, item_id):
         else:
             proposal = TradeProposal.objects.create(
                 sender=sender,
-                receiver=receiver,
+                receiver=receiver,   
                 message=message
             )
             proposal.target_items.set(Item.objects.filter(id__in=selected_target_ids, user=receiver))
             proposal.offered_items.set(Item.objects.filter(id__in=selected_offered_ids, user=sender))
             return redirect('my_trades')
-
+ 
     context = {
         'clicked_item': clicked_item,
         'receiver': receiver,
@@ -241,6 +254,7 @@ def propose_swap(request, item_id):
 def my_trades(request):
     user_email = request.session.get('user')
     if not user_email:
+        messages.error(request,'Loging required!')
         return redirect('login')
 
     user = get_object_or_404(User, email=user_email)
@@ -261,8 +275,9 @@ def respond_swap(request, proposal_id, action):
         proposal.status = 'AC'
         proposal.save()
 
-        proposal.target_item.is_product_available = False
-        proposal.target_item.save()
+        for item in proposal.target_items.all():
+            item.is_product_available = False
+            item.save()
 
         for item in proposal.offered_items.all():
             item.is_product_available = False
@@ -293,4 +308,31 @@ def complete_swap(request, proposal_id):
             receiver_profile.successful_trades_count += 1
             receiver_profile.save()
 
+        
+
     return redirect('my_trades')
+
+def reset_password(request):
+    if request.method == 'POST':
+        email = request.POST.get('email')
+        user = User.objects.filter(email = email).first()
+        if not user:
+            messages.error(request, 'User does not exist with entered email.')
+            return redirect('login')
+        else:
+
+            new_password = "".join(random.choices(string.ascii_letters,  k=8))
+
+            send_mail(
+                subject='Request for new password',
+                message='Your new password for website has been changed and now the current password is {new_password}',
+                from_email='open.for.coding@gmail.com',
+                recipient_list=[user.email],
+                fail_silently=False
+            )
+
+            user.password = new_password
+            user.save()
+            messages.success(request, 'New password has been sent to your email.')
+
+    return redirect('login')

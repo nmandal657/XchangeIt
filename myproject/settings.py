@@ -121,7 +121,7 @@ import os
 
 STATIC_URL = 'static/'
 # STATICFILES_DIRS = BASE_DIR, 'static/'
-STATICFILES_DIRS = [BASE_DIR , 'static']
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
 MEDIA_URL = '/media/'
@@ -134,5 +134,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        "OPTIONS": {
+            "host": "smtp.gmail.com", 
+            "port": 587,
+            "use_tls": True,
+            "username": 'open.for.coding@gmail.com',
+            "password": 'cost rzvd xdlk xjwn',  # Use an App Password, not your regular password
+        },
     },
 }

@@ -26,7 +26,11 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div>
                                 <span class="fw-bold">{{ offer.sender.name }}</span> wants your
-                                <span class="fw-bold text-success">{{ offer.target_item.name }}</span>
+                                <div class="d-flex flex-wrap gap-2 mt-1">
+                                    {% for item in offer.target_items.all %}
+                                        <span class="badge bg-success-subtle text-dark border p-2">{{ item.name }}</span>
+                                    {% endfor %}
+                        </div>
                             </div>
                             <span class="badge rounded-pill px-3 py-2
                                 {% if offer.status == 'PE' %}bg-warning text-dark
@@ -50,7 +54,6 @@
                             </div>
                         {% endif %}
 
-                        <!-- Action Buttons Based on Status -->
                         {% if offer.status == 'PE' %}
                             <div class="d-flex gap-2">
                                 <a href="{% url 'respond_swap' offer.id 'accept' %}" class="btn btn-sm fw-semibold text-dark" style="background-color: #20c997;">
